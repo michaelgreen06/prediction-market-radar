@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeKalshi, normalizePolymarket, normalizeOpinion, normalizeHyperliquid, normalizePredict, aggregate, topFive, createCache } from '../markets.js';
+import { normalizeKalshi, groupKalshi, normalizePolymarket, normalizePolymarketEvents, normalizeOpinion, reconcileOpinionGroup, normalizeHyperliquid, normalizePredict, aggregate, topFive, createCache } from '../markets.js';
 
 test('topFive sorts numeric 24-hour volume, excludes invalid and closed markets', () => {
   const rows = [8, 2, 7, 1, 9, 4, 6].map(n => ({ title: `M${n}`, volume24h: String(n), status: 'open' }));
@@ -20,10 +20,48 @@ test('Polymarket parses outcome probability and USD volume', () => {
   assert.equal(m.probability, 23);
   assert.equal(m.unit, 'USD');
 });
+test('Kalshi groups separate outcomes once by native event ticker, retaining outcome breakdown', () => {
+  const raw = [
+    { ticker: 'KXFED-DEC-NO', event_ticker: 'KXFED-DEC', title: 'No change', volume_24h_fp: '10', status: 'active' },
+    { ticker: 'KXFED-DEC-25', event_ticker: 'KXFED-DEC', title: 'Cut 25 bps', volume_24h_fp: '20', status: 'active' },
+    { ticker: 'KXFED-JAN-25', event_ticker: 'KXFED-JAN', title: 'Cut 25 bps', volume_24h_fp: '8', status: 'active' },
+    { ticker: 'KXFED-DEC-ZERO', event_ticker: 'KXFED-DEC', title: 'Inactive', volume_24h_fp: '100', status: 'closed' },
+  ];
+  const groups = groupKalshi(raw);
+  assert.equal(groups.length,2);
+  assert.equal(groups[0].volume24h,30);
+  assert.deepEqual(groups[0].outcomes.map(x=>x.title),['Cut 25 bps','No change']);
+  assert.equal(groups[0].outcomeCount,2);
+});
+test('Polymarket uses event volume and includes all children without partial top-market sampling', () => {
+  const groups = normalizePolymarketEvents([{ id:'evt', title:'Fed Decision in December?',slug:'fed-decision',volume24hr:30,markets:[
+    {question:'No change',volume24hr:10,outcomePrices:'["0.4","0.6"]'},
+    {question:'Cut 25 bps',volume24hr:20,outcomePrices:'["0.6","0.4"]'},
+  ]}]);
+  assert.equal(groups[0].volume24h,30);
+  assert.equal(groups[0].outcomes.length,2);
+  assert.equal(groups[0].outcomes[0].volume24h,20);
+  assert.equal(groups[0].url,'https://polymarket.com/event/fed-decision');
+  const mismatch=normalizePolymarketEvents([{id:'x',title:'Event',slug:'event',volume24hr:5,markets:[{question:'A',volume24hr:7}]}]);
+  assert.equal(mismatch[0].volume24h,7);
+  assert.equal(mismatch[0].reportedVolume24h,5);
+});
+
 test('Opinion handles active parent markets and numeric string volumes', () => {
   const [m] = normalizeOpinion([{ marketId: 12, marketTitle: 'Fed rate?', slug: 'fed-rate', volume24h: '100.5', statusEnum: 'Activated' }]);
   assert.equal(m.volume24h, 100.5);
   assert.equal(m.probability, null);
+});
+test('Opinion recomputes a categorical total from complete child volumes instead of double counting parent', () => {
+  const group = { volume24h: 200, outcomeCount: 2, outcomes: [{ title:'A',volume24h:40 },{ title:'B',volume24h:60 }] };
+  reconcileOpinionGroup(group);
+  assert.equal(group.volume24h,100);
+  assert.equal(group.reportedVolume24h,200);
+  assert.equal(group.aggregationMethod,'sum_of_child_markets');
+  const incomplete = { volume24h:200,outcomeCount:2,outcomes:[{volume24h:40}] };
+  reconcileOpinionGroup(incomplete);
+  assert.equal(incomplete.breakdownStatus,'partial');
+  assert.equal(incomplete.volume24h,200);
 });
 test('Hyperliquid groups question legs, excludes fallback and uses both sides of USD notional', () => {
   const meta = { outcomes: [
@@ -44,6 +82,8 @@ test('Hyperliquid groups question legs, excludes fallback and uses both sides of
   assert.match(rows[0].title,/Premier League/);
   assert.equal(rows[0].unit,'USDC');
   assert.equal(rows[0].probability,null);
+  assert.deepEqual(rows[0].outcomes.map(x=>x.volume24h),[100,100]);
+  assert.equal(rows[0].outcomeCount,2);
 });
 test('Predict normalizes the documented volume field', () => {
   const [m] = normalizePredict([{ id: 'abc', title: 'Question?', volume24hUsd: '22', status: 'OPEN' }]);
