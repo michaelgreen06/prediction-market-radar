@@ -8,12 +8,13 @@ A no-dependency Node.js dashboard showing five large prediction-market brand fam
 npm test
 npm start
 # visit http://localhost:3000
+# alternatively, npm run build produces a GitHub Pages-compatible dist/
 ```
 
 Requires Node.js 22+. Set `PORT` to change the listening port. The server listens on `0.0.0.0`; put it behind HTTPS and access controls appropriate to your environment when deploying. No database or browser API credentials required for the four anonymous feeds.
 
-Predict.fun requires a mainnet API key for **all** requests, including public market data. Supply it securely as `PREDICT_API_KEY` in the server's environment (never in the browser, repo, or chat). `OPINION_API_KEY` is optional while its public market endpoint accepts anonymous calls. Until a Predict.fun key is present, its card says “API key required” rather than displaying invented data. After adding a key, restart the server. A deployed instance also needs a persistent process; no deployment has been configured.
+Predict.fun requires a mainnet API key for **all** requests, including public market data. Supply it securely as `PREDICT_API_KEY` on the server or as a GitHub Actions repository secret (never in the browser, repo, or chat). `OPINION_API_KEY` is optional while its public market endpoint accepts anonymous calls. Until a Predict.fun key is present, its card says “API key required” rather than displaying invented data. Trigger a new workflow run after adding the secret.
 
-Feeds refresh every 10 minutes, independently; Kalshi's complete pagination of open non-parlay markets can take several minutes and is rate-limit sensitive. While it scans, other feeds render immediately. If a refresh fails, the last successful result stays visible with a stale indicator; a feed that has never succeeded shows unavailable. The browser checks for updates every 12 seconds.
+GitHub Pages hosts only static assets, so the workflow builds a market snapshot and publishes the resulting `dist/` artifact on every push, manual dispatch, and at :17 and :47 UTC each hour. GitHub's scheduled runs can be delayed; the browser reloads the JSON once a minute and marks venue data older than 90 minutes stale. A snapshot build fails closed rather than publishing fewer than four live feeds. The local Node server remains an optional development path and refreshes independently every 10 minutes. Kalshi's full pagination of open non-parlay markets can take several minutes and is rate-limit sensitive.
 
 Source API documentation is linked from each card. The platform-selection source is https://defillama.com/protocols/prediction-market (the same categories and 24h volume are exposed at https://api.llama.fi/overview/dexs). This is an informational dashboard, not an assessment of trading eligibility. Do not equate contract counts, outcome notional, and USD turnover.

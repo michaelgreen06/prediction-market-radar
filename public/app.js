@@ -21,13 +21,16 @@ function card(v, index) {
     const [icon,title,detail] = messages[v.status] || messages.unavailable;
     const box=node('div','card-state'); box.append(node('div','state-icon',icon),node('strong','',title),node('span','',detail)); el.append(box);
   }
-  const foot=node('div','card-foot'); foot.append(node('span','',v.stale ? `STALE · LAST GOOD ${time(v.updatedAt)}` : v.updatedAt ? `UPDATED ${time(v.updatedAt)}` : 'AWAITING DATA'));
+  const isStale = v.stale || (v.updatedAt && Date.now() - Date.parse(v.updatedAt) > 90 * 60 * 1000);
+  const foot=node('div','card-foot'); foot.append(node('span','',isStale ? `STALE · LAST GOOD ${time(v.updatedAt)}` : v.updatedAt ? `UPDATED ${time(v.updatedAt)}` : 'AWAITING DATA'));
   const source=node('a','source-link','SOURCE ↗'); source.href=v.source; source.target='_blank'; source.rel='noopener noreferrer'; foot.append(source); el.append(foot);
   return el;
 }
 async function update() {
   try {
-    const response=await fetch('/api/markets',{cache:'no-store'}); if (!response.ok) throw new Error('API unavailable');
+    let response=await fetch('./markets.json',{cache:'no-store'});
+    if (!response.ok && ['localhost','127.0.0.1'].includes(location.hostname)) response=await fetch('/api/markets',{cache:'no-store'});
+    if (!response.ok) throw new Error('Data unavailable');
     const data=await response.json(); grid.replaceChildren(...data.venues.map(card));
     const live=data.venues.filter(v=>v.status==='live').length;
     const markets=data.venues.reduce((sum,v)=>sum+(v.markets?.length||0),0);
@@ -38,4 +41,4 @@ async function update() {
     document.querySelector('#updated').textContent=latest ? `LAST FEED UPDATE ${time(latest)}` : 'CONNECTING TO SOURCES';
   } catch { document.querySelector('#live-label').textContent='CONNECTION INTERRUPTED'; }
 }
-update(); setInterval(update,12000);
+update(); setInterval(update,60000);
