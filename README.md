@@ -1,6 +1,6 @@
 # Market Radar
 
-A no-dependency Node.js dashboard showing five selected prediction platforms and up to five active markets on each, ordered by each platform's reported 24-hour volume. **These venues are not claimed to be the global five largest by a common volume measure.** Volume units are not interchangeable: Kalshi reports contract count, Manifold reports play-money MANA, and other feeds report their own USD-denominated volume. Read-only; does not facilitate trading.
+A no-dependency Node.js dashboard showing five large prediction-market brand families and up to five active markets on each, ordered by each platform's reported 24-hour volume. The five were selected from DeFiLlama's 24-hour prediction-volume ranking on December 9, 2026 (UTC), counting Polymarket US and International as one brand: Kalshi, Polymarket, Predict.fun, OPINION, and Hyperliquid Outcomes. This is a snapshot, **not an automatically rotating platform ranking**. The Polymarket market feed displays International markets only, because the US venue's public listings do not expose a comparable sortable 24-hour volume field. Volume units and methods are not interchangeable: Kalshi reports contract count; Hyperliquid reports both-side USDC outcome notional grouped into questions; the others report USD-denominated volume. Read-only; does not facilitate trading.
 
 ## Run
 
@@ -16,4 +16,4 @@ Predict.fun requires a mainnet API key for **all** requests, including public ma
 
 Feeds refresh every 10 minutes, independently; Kalshi's complete pagination of open non-parlay markets can take several minutes and is rate-limit sensitive. While it scans, other feeds render immediately. If a refresh fails, the last successful result stays visible with a stale indicator; a feed that has never succeeded shows unavailable. The browser checks for updates every 12 seconds.
 
-Source API documentation is linked from each card. This is an informational dashboard, not a global platform-volume league table or an assessment of trading eligibility. Volume and quoted prices are platform-reported; do not equate contract counts or MANA with USD.
+Source API documentation is linked from each card. The platform-selection source is https://defillama.com/protocols/prediction-market (the same categories and 24h volume are exposed at https://api.llama.fi/overview/dexs). This is an informational dashboard, not an assessment of trading eligibility. Do not equate contract counts, outcome notional, and USD turnover.

@@ -13,7 +13,7 @@ function card(v, index) {
       r.append(node('span','rank',String(i+1).padStart(2,'0')));
       const link = node('a','market-title',m.title); link.href = m.url; link.target='_blank'; link.rel='noopener noreferrer'; link.title=m.title; r.append(link);
       if (m.probability != null) r.append(node('span','chance',`${m.probability}% yes`));
-      r.append(node('span','market-volume',m.unit === 'MANA' ? `${fmt.format(m.volume24h)} M` : m.unit === 'contracts' ? `${fmt.format(m.volume24h)} ct` : `$${fmt.format(m.volume24h)}`));
+      r.append(node('span','market-volume',m.unit === 'USDC' ? `${fmt.format(m.volume24h)} USDC` : m.unit === 'contracts' ? `${fmt.format(m.volume24h)} ct` : `$${fmt.format(m.volume24h)}`));
       list.append(r);
     }); el.append(list);
   } else {

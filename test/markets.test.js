@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeKalshi, normalizePolymarket, normalizeOpinion, normalizeManifold, normalizePredict, aggregate, topFive, createCache } from '../markets.js';
+import { normalizeKalshi, normalizePolymarket, normalizeOpinion, normalizeHyperliquid, normalizePredict, aggregate, topFive, createCache } from '../markets.js';
 
 test('topFive sorts numeric 24-hour volume, excludes invalid and closed markets', () => {
   const rows = [8, 2, 7, 1, 9, 4, 6].map(n => ({ title: `M${n}`, volume24h: String(n), status: 'open' }));
@@ -25,9 +25,25 @@ test('Opinion handles active parent markets and numeric string volumes', () => {
   assert.equal(m.volume24h, 100.5);
   assert.equal(m.probability, null);
 });
-test('Manifold keeps MANA distinct from USD and excludes resolved markets', () => {
-  const rows = normalizeManifold([{ question: 'A', volume24Hours: 10, token: 'MANA', isResolved: false, url: 'https://manifold.markets/a/b' }, { question: 'B', volume24Hours: 20, isResolved: true }]);
-  assert.equal(rows.length, 1); assert.equal(rows[0].unit, 'MANA');
+test('Hyperliquid groups question legs, excludes fallback and uses both sides of USD notional', () => {
+  const meta = { outcomes: [
+    { outcome: 100, name: 'template:fallback', description: 'other' },
+    { outcome: 101, name: 'template:sportsTournamentParticipant', description: 'participant:Arsenal' },
+    { outcome: 102, name: 'template:sportsTournamentParticipant', description: 'participant:Chelsea' },
+    { outcome: 103, name: 'template:sportsContestWinner', description: 'competition:NBA|participantA:Boston|participantB:Denver|scheduledStart:20261212-2200' },
+  ], questions: [{ question: 7, name: 'template:sportsTournamentWinner', description: 'competition:Premier League|season:2026/2027', fallbackOutcome: 100, namedOutcomes: [101,102] }] };
+  const ctx = [
+    { coin:'#1000',dayNtlVlm:'5000' },{ coin:'#1001',dayNtlVlm:'5000' },
+    { coin:'#1010',dayNtlVlm:'20' },{ coin:'#1011',dayNtlVlm:'80' },
+    { coin:'#1020',dayNtlVlm:'30' },{ coin:'#1021',dayNtlVlm:'70' },
+    { coin:'#1030',dayNtlVlm:'45' },{ coin:'#1031',dayNtlVlm:'55' },
+  ];
+  const rows = normalizeHyperliquid(meta,ctx);
+  assert.equal(rows.length,2);
+  assert.equal(rows[0].volume24h,200);
+  assert.match(rows[0].title,/Premier League/);
+  assert.equal(rows[0].unit,'USDC');
+  assert.equal(rows[0].probability,null);
 });
 test('Predict normalizes the documented volume field', () => {
   const [m] = normalizePredict([{ id: 'abc', title: 'Question?', volume24hUsd: '22', status: 'OPEN' }]);
