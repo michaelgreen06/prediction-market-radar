@@ -15,6 +15,10 @@ test('serves the dashboard and JSON without exposing server environment', async 
     assert.equal(data.venues.length, 5);
     assert.equal(data.venues.find(v => v.id === 'predict').status, 'needs_key');
     assert.equal(JSON.stringify(data).includes('PREDICT_API_KEY='), false);
+    const sources = await fetch(`${base}/sources.html`);
+    assert.equal(sources.status, 200);
+    assert.match(await sources.text(), /Robinhood Prediction Markets/);
+    assert.equal((await fetch(`${base}/events.css`)).status, 200);
     assert.equal((await fetch(`${base}/markets.js`)).status, 404);
     assert.equal((await fetch(`${base}/.env`)).status, 404);
   } finally { await new Promise(resolve => server.close(resolve)); }

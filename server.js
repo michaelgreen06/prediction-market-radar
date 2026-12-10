@@ -33,7 +33,7 @@ export function createServer() {
       return;
     }
     const filename = pathname === '/' ? 'index.html' : pathname.slice(1);
-    if (!['index.html', 'app.js', 'style.css', 'favicon.svg'].includes(filename)) { res.writeHead(404).end('Not found'); return; }
+    if (!['index.html', 'app.js', 'style.css', 'events.css', 'sources.html', 'sources.css', 'favicon.svg'].includes(filename)) { res.writeHead(404).end('Not found'); return; }
     try {
       const body = await readFile(path.join(root, filename));
       res.setHeader('Content-Type', types[path.extname(filename)]);

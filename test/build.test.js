@@ -20,5 +20,6 @@ test('static build creates five venue statuses without exposing a secret', async
     const snapshot = await readFile(path.join(dir,'markets.json'),'utf8');
     assert.equal(snapshot.includes('private error'), false);
     assert.match(await readFile(path.join(dir,'index.html'),'utf8'), /Market Radar/);
+    assert.match(await readFile(path.join(dir,'sources.html'),'utf8'), /Coinbase Derivatives: Predictions/);
   } finally { await rm(dir,{recursive:true,force:true}); }
 });
